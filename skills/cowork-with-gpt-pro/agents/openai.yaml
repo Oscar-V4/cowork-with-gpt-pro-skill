@@ -1,0 +1,7 @@
+interface:
+  display_name: "COWORK WITH GPT PRO"
+  short_description: "GPT Pro web subagent harness"
+  default_prompt: "Use $cowork-with-gpt-pro to delegate a bounded high-stakes engineering lane to GPT Pro in a fresh Temporary Chat."
+
+policy:
+  allow_implicit_invocation: true
