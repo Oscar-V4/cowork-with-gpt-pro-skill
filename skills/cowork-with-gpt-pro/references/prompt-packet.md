@@ -1,15 +1,14 @@
 # Prompt Packet
 
-Every consult is a fresh Temporary Chat. The packet must be self-contained. For delegated work, frame GPT Pro as a bounded subagent with a deliverable, not a casual chat partner.
+Use a fresh Temporary Chat for one-off consults. Use a dedicated persistent ChatGPT chat when the work is truly cowork: iterative, follow-up-heavy, and scoped to one task/lane. Frame GPT Pro as an independent expert collaborator, not as a form filler.
 
-Default to a prompt that gives GPT Pro room to think. GPT Pro's value is often in reframing the problem, rejecting Codex's assumptions, or inventing a cleaner artifact shape. Use exact output schemas only when comparison, review, or parsing matters.
+Default to a prompt that gives GPT Pro room to think. GPT Pro's value is often in reframing the problem or rejecting Codex's assumptions. Use exact output schemas only when comparison, review, or parsing matters.
 
 ## Standard Packet
 
 ```text
-You are GPT Pro acting as a bounded senior engineering subagent for Codex.
-This is a fresh Temporary Chat. You have no useful memory from prior chats.
-Use only the context below unless I explicitly ask for web research.
+You are GPT Pro acting as a senior engineering collaborator for Codex.
+This is a <fresh Temporary Chat | dedicated persistent COWORK chat for this task/lane>.
 
 Goal:
 <one paragraph>
@@ -23,11 +22,11 @@ Mode:
 Guidance level:
 <minimal | balanced | strict>
 
-Deliverable:
-<the artifact GPT Pro should produce>
+Session mode:
+<temporary | persistent>
 
-Success criteria:
-<what makes the artifact useful to Codex>
+Pro effort:
+<standard Pro | extended Pro>
 
 Local evidence:
 - <repo facts, commands, test output, logs, failed hypotheses>
@@ -35,21 +34,12 @@ Local evidence:
 Relevant files:
 <file-scoped snippets with absolute or repo-relative paths>
 
-Constraints:
-- Codex will implement and verify locally.
-- Do not ask me to paste the full repo.
-- Do not include placeholders, ellipses, or "rest unchanged" in code.
-- If your answer may be truncated, write INCOMPLETE at the top.
-- Do not rubber-stamp Codex's framing; reframe or reject assumptions if that is the stronger answer.
-
-For balanced guidance, cover these topics but adjust structure if a stronger answer needs it:
-1. Mission restatement
-2. Deliverable
-3. Key assumptions
-4. Patch/design/test details
-5. Local verification Codex must run
-6. Blockers or missing context
-7. Confidence
+For balanced guidance, cover these topics if useful, but choose a different structure when it better serves the mission:
+1. Key assumptions
+2. Patch/design/test details
+3. Local verification Codex should run
+4. Blockers or missing context
+5. Confidence
 ```
 
 ## Code Review Packet
@@ -78,8 +68,8 @@ Do not give generic debugging advice; propose concrete next commands or probes.
 Force tradeoff clarity:
 
 ```text
-Compare the viable designs below under these constraints.
-Recommend one default, name the rejected alternatives, and explain what future evidence would reverse the decision.
+Compare the viable designs below. Add a better design if the framing misses one.
+Recommend a default when appropriate, name rejected alternatives, and explain what future evidence would reverse the decision.
 ```
 
 ## Code Output Rules
@@ -88,27 +78,19 @@ Recommend one default, name the rejected alternatives, and explain what future e
 - Ask for unified diffs only when the local patch shape is already clear.
 - For generated code, require no placeholders, no elided blocks, and no unexplained new dependencies.
 - If the answer is long, ask GPT Pro to split by section instead of dumping a full implementation.
-- Avoid over-constraining creative or architectural tasks. Provide the mission, evidence, constraints, and success criteria, then let GPT Pro choose the reasoning path.
+- Avoid over-constraining creative, research, and architectural tasks.
 
 ## Subagent Packet
 
 ```text
-You are GPT Pro acting as a delegated subagent. Your job is to produce the requested artifact, not to manage Codex's whole task.
-
-Authority:
-- You may reason, design, rank hypotheses, and propose patches/tests.
-- You may not claim to have run local commands or inspected files outside this packet.
-- Codex will apply and verify locally.
+You are GPT Pro acting as a delegated expert collaborator.
 
 Mission:
-<bounded work lane>
-
-Deliverable:
-<exact artifact>
+<work lane>
 
 Guidance:
-Use your own structure if it improves the artifact. Do not preserve Codex's plan merely because it is in the prompt.
+Use your own structure. Do not preserve Codex's plan merely because it is in the prompt.
 
 Stop condition:
-If the packet lacks a required fact, state the smallest missing fact and provide the best partial artifact.
+If local/private context is missing, state the missing evidence and continue with explicit assumptions.
 ```

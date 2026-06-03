@@ -17,7 +17,7 @@ Borrow these ideas from Oracle browser mode:
 - Inline text up to a practical paste budget, then uploads.
 - Long browser timeout with recheck after apparent timeout.
 - Reattach/revisit the same tab if the UI still has a running answer.
-- Local session artifacts are the durable record, especially for Temporary Chat.
+- Local session artifacts are the durable record for both Temporary and persistent cowork chats.
 - Copy the final visible assistant turn as Markdown when the UI provides a copy control.
 
 Do not borrow Oracle's unsafe or heavier mechanisms for this skill:
@@ -25,7 +25,7 @@ Do not borrow Oracle's unsafe or heavier mechanisms for this skill:
 - No cookie copying or inline cookie payloads.
 - No probing internal ChatGPT backend APIs.
 - No browser profile lifecycle management unless the user explicitly installs Oracle.
-- No unbounded parallel ChatGPT tab farm. Controlled 2-lane runs are acceptable when the lanes are independent and each has separate run artifacts.
+- No unbounded parallel ChatGPT tab farm. Parallel runs are acceptable when the lanes are independent, intentionally scoped, and captured as separate run artifacts.
 
 ## Capture policy
 
@@ -51,7 +51,8 @@ For parallel GPT Pro lanes, create sibling run directories under a shared group 
 - provider
 - URL used
 - model label seen or requested
-- Temporary Chat verification status
+- session mode and verification status
+- Temporary Chat verification status when applicable
 - wait duration
 - capture method
 - incomplete/error state if any
@@ -80,7 +81,7 @@ Use distinct statuses so failures are actionable:
 - `tab-busy`: another query owns the selected tab/lane.
 - `timeout-waiting-for-prompt`: ChatGPT never became ready for input.
 - `timeout-waiting-for-response`: GPT Pro did not finish in the wait budget.
-- `provider-failed`: browser/model/Temporary Chat provider was unavailable.
+- `provider-failed`: browser/model/session provider was unavailable.
 - `incomplete`: response appears truncated or interrupted.
 - `response-incomplete`: final output appears truncated after capture.
 - `response-error`: ChatGPT returned a visible answer-generation error.
