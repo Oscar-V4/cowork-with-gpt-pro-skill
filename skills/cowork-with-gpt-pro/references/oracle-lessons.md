@@ -14,7 +14,7 @@ Oracle browser mode demonstrates that web GPT Pro runs need a lifecycle, not a s
 - Recheck or reattach after timeout because Pro may finish late.
 - Save local session metadata and transcripts because Temporary Chat is not durable history.
 - Capture visible Markdown from the final assistant turn.
-- Avoid treating Deep Research as a replacement for Pro code review; use it only for source-heavy public research.
+- Avoid treating Deep Research as a replacement for Pro code review.
 - Track lifecycle state: assigned, submitted, running, captured, integrated, or provider-failed.
 - Defend against prompt echo and incomplete capture when reattaching or copying a final turn.
 

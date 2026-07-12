@@ -1,75 +1,73 @@
 # COWORK WITH GPT PRO
 
-Use ChatGPT GPT Pro through a fresh Temporary Chat as a bounded web subagent for high-stakes Codex work.
+Use a visible Pro reasoning model in the ChatGPT web UI as a slow, asynchronous
+theorist, critic, counterexample inventor, verifier, or research partner. Codex
+or Claude Code remains responsible for local files, commands, implementation,
+tests, and final acceptance.
 
-This skill is for situations where GPT Pro's slower, higher-intelligence reasoning can materially improve the outcome: architecture, migrations, difficult debugging, security/privacy review, patch synthesis, broad test strategy, or final adversarial verification. Codex remains the orchestrator: it prepares a narrow prompt packet, sends only safe context, captures GPT Pro's artifact, applies judgment locally, and verifies before claiming completion.
+The skill defaults to a persistent chat per research lane. For complex or
+evaluator-sensitive work it uses a two-stage workflow:
 
-## Quick Install
+1. capture an independent prior without exposing the incumbent conclusion;
+2. attach a curated, auditable source pack and request a source-grounded delta
+   revision in the same chat.
 
-Paste this into Codex, Claude Code, Antigravity, or another agent that can inspect GitHub repos:
+The source pack should contain the applicable official problem statement,
+rules and evaluation criteria, schemas and organizer interfaces, representative
+non-sensitive examples, verified measurements, falsification history, current
+candidates, and explicit uncertainty. It must not contain secrets, whole-repo
+noise, or answer-bearing hidden/holdout artifacts.
 
-```text
-Install the COWORK WITH GPT PRO agent skill from this GitHub repo:
-https://github.com/Oscar-V4/cowork-with-gpt-pro-skill
+## Install for Codex
 
-Detect the agent environment you are running in.
-- For Codex, install skills/cowork-with-gpt-pro into ~/.codex/skills/cowork-with-gpt-pro.
-- For Claude Code, install skills/cowork-with-gpt-pro into ~/.claude/skills/cowork-with-gpt-pro.
-- For another agent, check whether it supports SKILL.md-style skill folders and install to the closest user skill directory.
-- If a dedicated installer is available, use it. Otherwise clone this repo and copy skills/cowork-with-gpt-pro into the user skill directory.
-
-After installation, read skills/cowork-with-gpt-pro/SKILL.md and explain when to invoke $cowork-with-gpt-pro, including the Temporary Chat, safety, and verification rules.
-```
-
-Direct Codex install:
+Use Codex's bundled skill installer:
 
 ```bash
-python ~/.codex/skills/.system/skill-installer/scripts/install-skill-from-github.py \
+python "${CODEX_HOME:-$HOME/.codex}/skills/.system/skill-installer/scripts/install-skill-from-github.py" \
   --repo Oscar-V4/cowork-with-gpt-pro-skill \
-  --path skills/cowork-with-gpt-pro
+  --path skills/cowork-with-gpt-pro \
+  --dest "${CODEX_HOME:-$HOME/.codex}/skills"
 ```
 
-Or clone and install locally:
+The installer refuses to overwrite an existing installation. To update safely,
+install into a temporary destination, compare it with the current skill, and
+replace only after preserving any local changes.
+
+## Install for Claude Code
+
+Run the same installer from a Codex installation, but target Claude Code's user
+skill directory:
+
+```bash
+python "${CODEX_HOME:-$HOME/.codex}/skills/.system/skill-installer/scripts/install-skill-from-github.py" \
+  --repo Oscar-V4/cowork-with-gpt-pro-skill \
+  --path skills/cowork-with-gpt-pro \
+  --dest "$HOME/.claude/skills"
+```
+
+Alternatively, clone this repository and use the included installer:
 
 ```bash
 git clone https://github.com/Oscar-V4/cowork-with-gpt-pro-skill.git
 cd cowork-with-gpt-pro-skill
-./install.sh --target codex
+./install.sh --target codex   # or: ./install.sh --target claude
 ```
 
-Restart the agent app after installation so it discovers the skill.
+Restart the relevant agent app after installation so it discovers the skill.
 
-## What It Does
+## Operating boundaries
 
-- Opens a fresh ChatGPT Temporary Chat for every consult.
-- Prefers the Codex Chrome plugin, then falls back through already-authenticated browser control surfaces.
-- Verifies Temporary Chat and GPT Pro before context is sent.
-- Builds compact prompt packets with mission, evidence, constraints, deliverable, success criteria, and stop condition.
-- Supports advisor, subagent, implementer, verifier, and research modes.
-- Allows opt-in parallel GPT Pro lanes for independent work streams.
-- Records submitted/running/result artifacts for later integration.
+- Use only the normal ChatGPT web UI and visible model controls.
+- Prefer a persistent ordinary chat; use Temporary Chat only for explicit
+  isolation/privacy or a true one-off.
+- Verify the intended Pro model/effort immediately before submission.
+- Do not send credentials, cookies, `.env` files, private data, restricted
+  contest material, whole repositories, or hidden evaluation answers.
+- Treat every GPT Pro response as a hypothesis. Verify it locally before use.
+- Preserve chat URLs, packet/attachment hashes, checkpoints, failures, and
+  integration evidence for later follow-ups.
 
-## Safety Boundaries
-
-Do not send secrets, credentials, tokens, cookies, `.env` files, private keys, unrelated personal data, or whole repositories. Do not use internal ChatGPT APIs, cookie scraping, CAPTCHA bypass, fake OpenAI-compatible gateways, rate-limit circumvention, or account sharing.
-
-GPT Pro output is never treated as ground truth. Codex must integrate it with local evidence, apply or reject recommendations explicitly, and verify with tests or source-backed checks.
-
-## Layout
-
-```text
-cowork-with-gpt-pro-skill/
-├── README.md
-├── install.sh
-├── LICENSE
-└── skills/
-    └── cowork-with-gpt-pro/
-        ├── SKILL.md
-        ├── agents/
-        ├── references/
-        └── scripts/
-```
-
-## Primary Skill File
-
-The skill entrypoint is `skills/cowork-with-gpt-pro/SKILL.md`. The references under `skills/cowork-with-gpt-pro/references/` contain the provider ladder, prompt packet contract, safety guardrails, timeout policy, trigger policy, and Oracle/Agentify lessons.
+The entry point is
+[`skills/cowork-with-gpt-pro/SKILL.md`](skills/cowork-with-gpt-pro/SKILL.md).
+Its references define evidence-packet selection, browser control, safety,
+capture/recheck behavior, and persistent-lane protocols.
