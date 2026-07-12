@@ -1,80 +1,75 @@
-# GPT Pro Subagent Protocol
+# GPT Pro Lane Protocol
 
-GPT Pro can be used as a slow, high-intelligence subagent or creative coworker. It is useful when an independent expert voice can reframe the task, challenge assumptions, or synthesize a plan. It is not a local executor: it cannot run commands, inspect unprovided repo/private files, or verify the repo directly.
+GPT Pro is a slow, codebase-inaccessible reasoning lane. Use it to reframe, theorize, criticize, invent counterexamples, or design decisive experiments. Codex remains the executor and verifier.
 
-## Delegation shapes
+## Lane roles
 
-Use `subagent` mode for:
+Prefer epistemically different roles:
 
-- Independent architecture or migration lane.
-- Root-cause analysis with ranked next probes.
-- Implementation design that needs a stronger long-horizon pass.
-- Patch synthesis when the relevant files are small enough to include.
-- Verification matrix or adversarial completion audit.
+- `theorist`: build a new explanatory model or ontology.
+- `adversarial-critic`: falsify the incumbent and expose hidden assumptions.
+- `counterexample-inventor`: construct cases that separate competing rules.
+- `alternate-formalizer`: express the problem with a different typed/causal representation.
+- `experiment-designer`: maximize information gain under the local query budget.
+- `verifier`: challenge a frozen claim or candidate.
 
-Use `advisor` mode when the output is mainly a recommendation.
-Use `implementer` mode when the output should be a patch plan or unified diff.
-Use `verifier` mode when GPT Pro should try to falsify Codex's current claim.
+Use advisor/implementer roles only when the desired output is specifically a decision or patch plan. GPT Pro cannot verify repo state.
 
-## Subagent packet
+## Persistent identity
 
-For subagent work, include enough of the following for GPT Pro to act independently without guessing private repo facts:
+Create one ordinary persistent ChatGPT chat per lane and retain:
 
-- Role: `subagent`, `implementer`, `verifier`, or `research`.
-- Inputs: relevant snippets, logs, and attempted hypotheses.
-- Context policy: how GPT Pro should proceed when local/private evidence is missing.
-- Session mode: `temporary` for isolated consults or `persistent` for an ongoing cowork lane.
-- Pro effort: standard Pro or extended Pro.
-- Guidance level: `minimal`, `balanced`, or `strict`.
+- lane id and role
+- conversation URL/chat identity
+- exact UI-observed model and effort
+- checkpoint sequence
+- packet and response hashes
+- accepted/rejected claims and local verification
 
-Use `minimal` when GPT Pro's creative reframing or SOTA judgment is the main value. Use `balanced` for concrete implementation/debug/test planning. Use `strict` only when the answer must be easy to compare, parse, or use as an adversarial review.
+Reuse that chat for iterative evidence. Temporary Chat is reserved for explicit isolation/privacy or true one-off work.
 
-## Parallelism
+## Independent parallelism
 
-Parallel GPT Pro use is a collaboration pattern, not just a quota. It works best when each lane has a different job to do and can surprise Codex or sibling lanes.
+Parallel lanes should differ in assumptions or method, not merely wording. Keep their initial prompts and outputs independent until each proposal is fixed. Do not ask for consensus or share sibling conclusions prematurely.
 
-Useful splits include:
+Good splits:
 
-- Architecture vs verifier.
-- Two competing designs.
-- Independent root-cause hypotheses.
-- Product/UX critique vs implementation strategy.
-- GPT Pro creative synthesis paired with Codex native subagents doing repo mapping, test drafting, or local verification.
+- generative theorist vs adversarial critic
+- causal modeler vs counterexample inventor
+- architecture challenger vs experiment designer
+- domain semantics vs evaluator-disagreement analysis
 
-Procedural care matters more than a fixed lane count:
+Avoid duplicate prompts, majority voting, tab farms, and letting one lane's answer anchor all others.
 
-- Keep each GPT Pro lane independent enough to justify a separate tab or chat.
-- Use one session per lane: Temporary for throwaway lanes, or a dedicated persistent chat for an ongoing cowork lane.
-- Give every lane a `lane-id`, `lane-title`, `tabKey`, run directory, and enough sibling-lane context to avoid accidental duplication.
-- Capture and integrate each lane separately before synthesizing.
-- Avoid unbounded tab farms, hidden cross-talk, and splitting one linear conversation across tabs.
+## Context contract
 
-Parallel lane prompts should avoid forcing consensus. Ask each GPT Pro lane to think independently, including disagreement with Codex or sibling assumptions when warranted.
+Give each lane a role-specific, source-complete evidence packet. Tier 0 normally includes the official problem/rules/evaluator plus the organizer schema, baseline, and interface. Tier 1 includes relevant representative non-sensitive examples, verified measurements, prior falsifications, the current candidate, and explicit uncertainty. Use Tier 2 implementation or log evidence only when the lane needs it. Never send Tier 3 secrets, whole-repo noise, or answer-bearing shadow/lockbox/holdout artifacts.
 
-## Output contract
+Use the two-stage funnel: first capture an independent prior from a compact but sufficient orientation, then add source-of-truth attachments in the same persistent chat and request a delta revision. If exact official semantics are necessary to form a valid prior, include the official core in Stage 1 and preserve independence by withholding Codex's conclusions instead. After the evidence turn, send delta checkpoints and changed hashes only. Preserve negative results.
 
-For subagent mode, these are useful topics, not mandatory headings:
+`minimal` guidance controls answer structure, not evidence quantity. If local evidence is missing, GPT Pro should state assumptions and identify the exact missing artifact/section; it should never guess around an unreadable Tier 0 source.
 
-```text
-1. Key assumptions
-2. Patch/design/test details
-3. Local verification Codex should run
-4. Blockers or missing context
-5. Confidence
-```
+## Asynchronous work
 
-When `guidance-level` is `minimal`, do not require exact headings.
+For high-difficulty serendipity tasks:
 
-For implementer mode, add:
+1. Submit the theory/falsification mission.
+2. Record `running` and `awaiting-recheck` with URL/model/effort/checkpoint.
+3. Continue local work instead of blocking.
+4. Recheck at natural boundaries.
+5. Capture and locally test the answer.
+6. Return measured outcomes to the same chat as a delta checkpoint.
 
-```text
-If code is needed, return a unified diff or file-scoped snippets only.
-No placeholders, ellipses, or "rest unchanged".
-```
+Long latency is expected. Do not spawn a duplicate lane merely because an answer is slow.
 
-For verifier mode, lead with blocking concerns first:
+## Integration
 
-```text
-Return REQUEST CHANGES if any issue invalidates the current claim.
-Return APPROVE only if no blocking or material watch concern remains.
-```
+Translate advice into falsifiable local hypotheses. Record:
+
+- accepted claim and supporting local evidence
+- rejected claim and counterevidence
+- patch/test performed by Codex
+- residual uncertainty
+- next question for the same lane
+
+For verifier work, lead with blocking evidence. For creative work, avoid rigid headings that suppress reframing.

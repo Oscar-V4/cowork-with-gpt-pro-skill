@@ -1,41 +1,31 @@
-# Capture And Timeout
+# Asynchronous Capture And Recheck
 
-GPT Pro can be slow. Treat latency as normal, not failure.
+Treat long GPT Pro latency as normal. Do not block useful local work while a theorist lane is thinking.
 
-## Timing profile
+## Lifecycle
 
-- Default wait budget: 20 minutes.
-- Heavy/high-stakes budget: 40 to 60 minutes.
-- Poll or inspect visible completion state periodically, not continuously.
-- Send user-facing progress updates roughly every few minutes for long waits.
+1. Build, scrub, hash, and store the packet plus attachment manifest before browser submission.
+2. Record the dedicated chat URL, lane id, checkpoint id, epistemic phase (`prior`, `evidence`, `delta`, or `verification`), visible model, and visible effort.
+3. Record `submitted`, then `running` when the UI visibly starts work.
+4. Record `awaiting-recheck`, leave the persistent chat intact, and continue local Codex work.
+5. Recheck periodically at natural work boundaries. Do not continuously poll or hold a blocking wait.
+6. If the answer is still running, preserve state and recheck later. A browser timeout is not evidence of model failure.
+7. Record every planned attachment as `uploaded`, then `visible`, `readable`, `unreadable`, `rejected`, or `omitted` when browser evidence supports that state. Never infer readability merely from upload completion.
+8. Capture the final visible assistant turn, record `captured`, integrate or reject claims locally, then record `integrated`.
+9. For a follow-up, reuse the same conversation URL and send a delta checkpoint. Record `follow-up-submitted` and `follow-up-running` with the new phase and manifest hash.
 
-## Oracle-inspired lifecycle
+Use roughly 20 minutes as an ordinary recheck horizon and 40–60+ minutes for hard extended/Pro work, but prefer visible state over a fixed deadline. Re-open the same persistent conversation after apparent timeouts.
 
-Borrow these ideas from Oracle browser mode:
+## Durable artifacts
 
-- Prompt assembly before opening ChatGPT.
-- Inline text up to a practical paste budget, then uploads.
-- Long browser timeout with recheck after apparent timeout.
-- Reattach/revisit the same tab if the UI still has a running answer.
-- Local session artifacts are the durable record for both Temporary and persistent cowork chats.
-- Copy the final visible assistant turn as Markdown when the UI provides a copy control.
-
-Do not borrow Oracle's unsafe or heavier mechanisms for this skill:
-
-- No cookie copying or inline cookie payloads.
-- No probing internal ChatGPT backend APIs.
-- No browser profile lifecycle management unless the user explicitly installs Oracle.
-- No unbounded parallel ChatGPT tab farm. Parallel runs are acceptable when the lanes are independent, intentionally scoped, and captured as separate run artifacts.
-
-## Capture policy
-
-Persist a local run directory under the current workspace when possible:
+Keep one run directory per lane/checkpoint:
 
 ```text
-.omx/cowork-with-gpt-pro/runs/YYYYMMDD-HHMMSSZ/
+.omx/cowork-with-gpt-pro/runs/<lane>/<checkpoint>/
   prompt.md
   submit.md
   manifest.json
+  attachments.json
   session.json
   response.md
   meta.json
@@ -43,81 +33,57 @@ Persist a local run directory under the current workspace when possible:
   integration.md
 ```
 
-For parallel GPT Pro lanes, create sibling run directories under a shared group directory or give each run a shared `laneGroup` plus distinct `laneId`/`tabKey`. Capture each lane independently, then write a synthesis in the parent task notes or a separate integration artifact.
+Record at minimum:
 
-`meta.json` should include:
+- lane and checkpoint ids
+- conversation URL or stable chat identity
+- exact UI-observed model and effort labels
+- session mode and verification state
+- packet hash and artifact hashes supplied
+- epistemic phase, source hierarchy, attachment-manifest hash, and per-attachment upload/readability state
+- timestamps and lifecycle states
+- capture method and incomplete/error state
+- accepted, rejected, and locally verified claims
 
-- timestamp
-- provider
-- URL used
-- model label seen or requested
-- session mode and verification status
-- Temporary Chat verification status when applicable
-- wait duration
-- capture method
-- incomplete/error state if any
-- integration status: accepted, partially accepted, rejected, needs follow-up, or provider-failed
-
-Use `scripts/build-prompt-packet.py --run-dir <dir>` to create the run, then `scripts/record-run-result.py` to move it through status changes. `submit.md` is the short active instruction to place in the composer when `prompt.md` is attached/uploaded or converted into a pasted-text attachment.
+Persistent web history helps conversation continuity but does not replace local audit artifacts.
 
 ## Status taxonomy
 
-Use distinct statuses so failures are actionable:
+- `packet-built`, `submitted`, `running`, `awaiting-recheck`
+- `follow-up-submitted`, `follow-up-running`, `checkpointed`
+- `captured`, `integrated`, `stopped`
+- `needs-login`, `needs-captcha`, `account-restricted`
+- `provider-unavailable`, `provider-failed`, `logged-out`
+- `temporary-chat-unverified`, `gpt-pro-unavailable`, `model-ambiguous`
+- `packet-not-submitted`, `tab-busy`
+- `timeout-waiting-for-prompt`, `timeout-waiting-for-response`
+- `incomplete`, `response-incomplete`, `response-error`, `error`
 
-- `packet-built`: prompt exists, not submitted yet.
-- `submitted`: prompt was sent to ChatGPT.
-- `running`: GPT Pro is visibly thinking or responding.
-- `captured`: final visible answer was saved.
-- `integrated`: Codex accepted/rejected recommendations and recorded local verification.
-- `needs-login`: provider reached sign-in/account selection.
-- `needs-captcha`: provider reached verification/CAPTCHA.
-- `provider-unavailable`: selected browser-control backend is unavailable.
-- `logged-out`: provider is not authenticated to ChatGPT.
-- `temporary-chat-unverified`: Temporary Chat could not be visibly verified.
-- `gpt-pro-unavailable`: GPT Pro is not selectable or account/model access is missing.
-- `model-ambiguous`: the visible model state is unclear, so context was not sent.
-- `account-restricted`: account-side restriction or capacity block appeared.
-- `packet-not-submitted`: packet was prepared but not safely sent.
-- `tab-busy`: another query owns the selected tab/lane.
-- `timeout-waiting-for-prompt`: ChatGPT never became ready for input.
-- `timeout-waiting-for-response`: GPT Pro did not finish in the wait budget.
-- `provider-failed`: browser/model/session provider was unavailable.
-- `incomplete`: response appears truncated or interrupted.
-- `response-incomplete`: final output appears truncated after capture.
-- `response-error`: ChatGPT returned a visible answer-generation error.
-- `stopped`: run was intentionally stopped.
-- `error`: unexpected failure.
+Use `scripts/record-run-result.py` for state changes. Preserve late answers instead of starting a duplicate chat.
 
-Never capture hidden reasoning text. Capture only the visible final response and visible status/error messages.
+## Capture rules
 
-## Incomplete answers
+- Capture only visible final output and visible status/error text; never hidden reasoning.
+- Prefer the visible copy-turn action when it preserves Markdown.
+- If the stop control disappears while text still changes, wait for a short stable period.
+- After a timeout, recheck the same conversation once before recording timeout; keep it available for later asynchronous rechecks when work is still visibly running.
+- If output is truncated, mark it incomplete and ask a targeted continuation in the same chat. Do not request a full repeat.
 
-If the response appears truncated:
+Large pasted packets may become attachments. Keep the generated `submit.md` instruction in the composer so GPT Pro treats the attachment as the active brief. If GPT Pro instead asks what to do with the file, record `incomplete` and use a single targeted correction.
 
-- Mark the transcript incomplete.
-- Use one follow-up only if the missing content is necessary.
-- Ask GPT Pro to continue from a specific section, not to repeat everything.
+For multiple evidence files, compare the visible file chips with `attachments.json` before sending. If a Tier 0 upload is missing or fails, do not submit a degraded packet silently. A response that omits an expected core artifact should be challenged once with its stable artifact id; if the file is unreadable, provide a verified companion extraction and record the state.
 
-## Prompt echo and pasted attachments
+## Persistent chat retention
 
-Large ChatGPT web pastes may become a pasted-text attachment instead of visible composer text. This is acceptable only if the composer also contains a short active instruction telling GPT Pro to treat the attachment as the prompt. The packet builder writes this instruction to `submit.md`.
+Do not close a persistent lane after capture. Retain its URL/chat identity for evidence-driven follow-ups. Close or discard only when the user requests it, the lane is definitively retired, privacy requires removal, or it was explicitly a throwaway Temporary Chat.
 
-When reading the final response:
+## Integration record
 
-- Ignore assistant-like text that is only the prompt preview or attachment label.
-- Prefer the visible copy-turn action when available because it preserves Markdown better than raw page text.
-- If the stop button disappears but text is still changing, wait for a short stable period before capture.
-- If timeout fires, re-open or recheck the same tab once before marking `timeout-waiting-for-response`.
+In `integration.md`, record:
 
-If GPT Pro replies with a generic "what should I do with this file?" message, mark the run `incomplete`, use the single allowed follow-up only if valuable, and update the skill/harness so future large packets include `submit.md` before send.
-
-## Subagent integration
-
-For subagent runs, `integration.md` should record:
-
-- delegated mission
-- accepted recommendations
-- rejected recommendations with reason
-- local edits made by Codex
-- verification run by Codex
-- residual risks
+- delegated mission and checkpoint
+- prior/evidence/delta phase and the manifest hashes used
+- accepted proposals and local proof
+- rejected proposals and falsification
+- edits/tests Codex performed
+- remaining uncertainty and next follow-up

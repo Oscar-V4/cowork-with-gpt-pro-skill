@@ -1,96 +1,139 @@
-# Prompt Packet
+# Prompt Packets And Epistemic Checkpoints
 
-Use a fresh Temporary Chat for one-off consults. Use a dedicated persistent ChatGPT chat when the work is truly cowork: iterative, follow-up-heavy, and scoped to one task/lane. Frame GPT Pro as an independent expert collaborator, not as a form filler.
+Default to a dedicated persistent ChatGPT chat for each task/lane. Separate answer-shape guidance from evidence sufficiency: `minimal` guidance gives GPT Pro freedom to reframe, but does not justify omitting sources needed to understand the problem.
 
-Default to a prompt that gives GPT Pro room to think. GPT Pro's value is often in reframing the problem or rejecting Codex's assumptions. Use exact output schemas only when comparison, review, or parsing matters.
-
-## Standard Packet
+## Stage 1 — independent prior
 
 ```text
-You are GPT Pro acting as a senior engineering collaborator for Codex.
-This is a <fresh Temporary Chat | dedicated persistent COWORK chat for this task/lane>.
+You are GPT Pro acting as an independent <theorist | critic | counterexample inventor | alternate formalizer> for Codex.
+This is the persistent chat for lane <lane-id>, checkpoint <id>, phase PRIOR.
 
-Goal:
-<one paragraph>
+Goal and problem class:
+<compact but sufficient orientation>
 
-Question:
-<the exact decision, risk, bug, or review request>
+Independent-prior request:
+Build your own framing before seeing Codex's preferred answer. State assumptions, plausible hypotheses, counterexamples, and the cheapest evidence that would discriminate them.
 
-Mode:
-<advisor | subagent | implementer | verifier | research>
+Authoritative material already supplied:
+<none, or list official core artifacts required by the official-source-first gate>
 
-Guidance level:
-<minimal | balanced | strict>
+Deliberately withheld until evidence phase:
+<incumbent hypothesis, candidate ranking, sibling conclusions, or measurements that would anchor the prior>
 
-Session mode:
-<temporary | persistent>
+Deliverable:
+<theory, falsification plan, competing models, or ranked probes>
 
-Pro effort:
-<standard Pro | extended Pro>
-
-Local evidence:
-- <repo facts, commands, test output, logs, failed hypotheses>
-
-Relevant files:
-<file-scoped snippets with absolute or repo-relative paths>
-
-For balanced guidance, cover these topics if useful, but choose a different structure when it better serves the mission:
-1. Key assumptions
-2. Patch/design/test details
-3. Local verification Codex should run
-4. Blockers or missing context
-5. Confidence
+Local-access boundary:
+You cannot inspect the repo or run commands. Distinguish supplied facts from assumptions.
 ```
 
-## Code Review Packet
+Capture and hash the prior response before Stage 2. If exact official semantics are necessary, attach the official source pack now and preserve independence by withholding conclusions rather than the problem definition.
 
-Ask for findings first, not praise:
+## Stage 2 — source-grounded delta revision
 
 ```text
-Review the following proposed change as an adversarial senior engineer.
-Prioritize bugs, regressions, security/privacy issues, missing tests, and design mismatches.
-Do not rewrite the whole implementation unless a minimal patch is necessary.
-Return findings ordered by severity with file/line anchors when possible.
+Checkpoint: <lane-id>/<id>
+Phase: EVIDENCE
+Prior response hash: <sha256>
+Attachment manifest hash: <sha256>
+
+Read the attached source-of-truth packet before revising your answer. Use the declared source hierarchy. Do not treat Codex's summary or hypothesis as equal authority to official sources or verified measurements.
+
+Task:
+Re-evaluate your prior against the supplied official problem/rules, evaluator and schema, organizer baseline/interface, representative non-sensitive examples, verified measurements, falsification ledger, current candidate, and explicit uncertainties.
+
+Return a delta revision:
+- RETAINED: prior claims still supported
+- CHANGED: revisions, each tied to an artifact/section
+- REJECTED: falsified prior claims and evidence
+- NEW: deductions enabled by the sources
+- UNREADABLE_OR_MISSING: files/sections you could not use
+- REMAINING_UNCERTAINTY: decisive next evidence or test
+
+Do not claim to have read an attachment you could not access. Do not guess around a missing Tier 0 source.
+Codex will execute and verify all proposed tests or patches locally.
 ```
 
-## Debugging Packet
+## Evidence manifest block
 
-Require hypothesis discipline:
+The generated packet should expose a compact manifest rather than raw local paths:
 
 ```text
-Given the reproduction and failed hypotheses below, identify the most likely root causes.
-Rank hypotheses by expected value of the next local test.
-Do not give generic debugging advice; propose concrete next commands or probes.
+Source hierarchy:
+1. official problem, rules, evaluator, errata
+2. organizer schema, baseline, interface
+3. reproducible local measurements
+4. candidate and interpretations
+
+Artifacts:
+- [official-problem-v2] T0 | official-problem | authority 1 | upload | sha256:... | binding pages 2-8
+- [schema-v1] T0 | schema-interface | authority 2 | inline | sha256:... | required I/O contract
+- [falsification-ledger-c7] T1 | falsification-ledger | authority 3 | upload | sha256:... | prevents repeated dead ends
 ```
 
-## Architecture Packet
+Every artifact should have a purpose. Read `evidence-attachment-packet.md` for selection and format rules.
 
-Force tradeoff clarity:
+## Later delta checkpoint
+
+Continue in the same persistent chat and do not resend unchanged history.
 
 ```text
-Compare the viable designs below. Add a better design if the framing misses one.
-Recommend a default when appropriate, name rejected alternatives, and explain what future evidence would reverse the decision.
+Checkpoint: <lane-id>/<n>
+Phase: DELTA
+Previous checkpoint / manifest hash: ...
+
+Since the prior answer:
+- New measured facts with provenance: ...
+- New/changed artifact ids and hashes: ...
+- Locally falsified claims: ...
+- Accepted claims and verification: ...
+- Candidate change and exact diff/hash: ...
+
+Remaining uncertainty:
+...
+
+Next request:
+Revise only what the new evidence changes; preserve still-valid conclusions and identify reversal conditions.
 ```
 
-## Code Output Rules
+If a summary is uncertain, label it as interpretation rather than immutable fact. Never replace a source silently under the same artifact id.
 
-- Prefer patch plans, diffs, or file-scoped snippets over full files.
-- Ask for unified diffs only when the local patch shape is already clear.
-- For generated code, require no placeholders, no elided blocks, and no unexplained new dependencies.
-- If the answer is long, ask GPT Pro to split by section instead of dumping a full implementation.
-- Avoid over-constraining creative, research, and architectural tasks.
+## Role prompts
 
-## Subagent Packet
+### Theorist
 
 ```text
-You are GPT Pro acting as a delegated expert collaborator.
-
-Mission:
-<work lane>
-
-Guidance:
-Use your own structure. Do not preserve Codex's plan merely because it is in the prompt.
-
-Stop condition:
-If local/private context is missing, state the missing evidence and continue with explicit assumptions.
+Search for a new explanatory model, not another parameter tweak. Challenge the ontology and propose discriminating evidence. Do not optimize for agreement with Codex.
 ```
+
+### Adversarial critic
+
+```text
+Try to falsify the incumbent explanation. Identify hidden assumptions, counterexamples, and the cheapest decisive local tests. Cite the governing artifact for each blocking claim.
+```
+
+### Counterexample inventor
+
+```text
+Generate meaning-preserving and causally distinct cases that separate the competing rules. Respect the official schema and forbidden transformations. Do not use hidden/holdout answers.
+```
+
+### Architecture or debugging
+
+```text
+Rank viable explanations or designs by expected information gain. Name rejected alternatives, evidence that would reverse the recommendation, and the exact local probes Codex should run.
+```
+
+### Verifier
+
+```text
+Treat the candidate and claim as frozen by hash. Lead with blocking counterevidence, distinguish absent proof from proof of absence, and state precise acceptance conditions.
+```
+
+## Code and evidence rules
+
+- Prefer complete interface-bearing files or file-scoped diffs over arbitrary fragments; use narrow snippets when they preserve all necessary contracts.
+- Require no placeholders, elided blocks, or unexplained dependencies in code.
+- Preserve hashes, failed hypotheses, measurement provenance, and uncertainty exactly.
+- Do not send an entire repository, credentials, restricted data, or answer-bearing holdout/shadow/lockbox artifacts.
+- Codex must apply and verify all changes locally.

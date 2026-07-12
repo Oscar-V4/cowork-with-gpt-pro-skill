@@ -5,16 +5,17 @@ Use these as operational assumptions, not API contracts. Re-check official OpenA
 ## GPT Pro traits relevant to subagents
 
 - Slow responses are expected. Long-running delegated work needs a local run record and timeout/recheck discipline.
-- GPT-5.5 Pro may be the highest-capability ChatGPT option for hard and long-running work, but it is still a web UI model, not a deterministic worker process.
-- Web UI model labels and picker structure can change. Select GPT Pro from visible UI only; do not depend on hidden endpoints.
+- Prefer the newest visible Pro reasoning option. In the current user-observed UI, select `GPT-5.6 Sol Pro` when visible; otherwise use the visible GPT-5.5 extended Pro option (`GPT-5.5 Pro Extended`, `Extended Pro`, or its UI-equivalent label).
+- Web UI model labels, effort labels, and picker structure can change. Treat every label as UI-observed and drift-prone; verify it visibly and record the exact text instead of depending on hidden endpoints or old documentation.
+- Never silently downgrade to a faster/default/non-Pro model when the intended Pro option is missing or ambiguous.
 - GPT-5.5 Thinking/Pro can show a short preamble before reasoning. Capture final visible output, not hidden reasoning details.
-- Temporary Chat does not provide durable history or memory. Every subagent packet must be self-contained.
+- Persistent lane chats are the default for iterative cowork and should be retained by URL/chat identity. Temporary Chat does not provide durable history and is reserved for explicit isolation/privacy or true one-off work. Local artifacts remain necessary for audit.
 
 ## Tool behavior
 
 - Do not assume every ChatGPT tool is available in GPT Pro. Official docs currently state Apps, Memory, Canvas, and image generation are not available with Pro.
-- Use Deep Research only for source-heavy public research. It can take longer and may produce a report flow instead of a normal chat answer.
-- File uploads can help large context, but upload caps, file caps, and account storage caps apply. Prefer inline snippets when possible.
+- Deep Research can help with source-heavy research; it can take longer and may produce a report flow instead of a normal chat answer.
+- File uploads preserve source-of-truth PDFs, diagrams, notebooks, and interface files that a prose summary can distort. Upload caps, file caps, and account storage caps still apply; select a curated evidence packet and verify current official limits when they matter.
 - Connected apps or private sources should not be used unless the user explicitly scoped them.
 
 ## Code output failure modes
@@ -30,6 +31,7 @@ Mitigations:
 - For code, require unified diff or file-scoped snippets.
 - Require no placeholders, no ellipses, and no "rest unchanged".
 - Require `INCOMPLETE` at the top if the answer may be truncated.
+- Require `UNREADABLE_OR_MISSING` artifact ids when GPT Pro cannot access an expected attachment.
 - Codex must apply and verify locally.
 
 ## Browser smoke observations

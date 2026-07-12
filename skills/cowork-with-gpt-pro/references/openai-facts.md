@@ -1,6 +1,8 @@
 # OpenAI Facts To Re-check
 
-Re-check official OpenAI sources whenever the exact model, plan, tool, or limit matters. These facts were verified against official OpenAI pages on 2026-05-25.
+Re-check official OpenAI sources whenever the exact model, plan, tool, or limit matters. The dated facts below were verified on 2026-05-25 and may now be stale. They must not override a freshly verified visible model picker.
+
+Current workflow selection is intentionally UI-observed rather than asserted as an API fact: prefer `GPT-5.6 Sol Pro` when visibly available, otherwise the visible GPT-5.5 extended Pro option. Record the exact label and stop on ambiguity; do not infer availability from this reference.
 
 ## GPT Pro in ChatGPT
 
@@ -27,7 +29,7 @@ Source: https://help.openai.com/en/articles/8914046-temporary-chat-faq/
 - File uploads are available to ChatGPT Plus, Pro, and Enterprise users on the web.
 - Users can upload up to 80 files every 3 hours, subject to peak-hour reductions.
 - Account/org storage caps apply. Failed uploads may count toward upload-rate caps.
-- Use uploads only when inline snippets exceed a practical paste budget or binary files are necessary.
+- Use uploads when original form, source completeness, or binary/visual structure matters, or when inline text exceeds a practical paste budget. Keep the selected bundle curated and verify current account limits.
 
 Source: https://help.openai.com/en/articles/8555545-file-uploads-faq
 
